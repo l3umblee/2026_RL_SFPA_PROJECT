@@ -39,6 +39,24 @@ Without a reset, PAD's accumulated updates fall below no adaptation from the `vi
 
 The project also evaluates Batch Normalization statistics adaptation, Test-time Entropy Minimization (TENT), QMax, and full TEMPO. TEMPO's full distributional-critic version did not show a statistically reliable improvement under pixel visual shifts; see the result tables below.
 
+## Demo
+
+**No adaptation vs. gated PAD under visual shift.** Both panels use the same PAD source checkpoint (source seed 0), the same target environment seed, and the same episode. Gated PAD adapts online from target observations and its own actions only. The badge shows whether the current inverse-dynamics update passed the gate. Each clip is a single episode from the eval seed whose gain is closest to the reported mean gain, not the best case. Single-episode returns vary widely across seeds; the table above gives the averages.
+
+| `color_hard` | `video_easy` |
+|---|---|
+| ![No adaptation vs. gated PAD on color_hard](reports/media/walker_color_hard_gated_pad.gif) | ![No adaptation vs. gated PAD on video_easy](reports/media/walker_video_easy_gated_pad.gif) |
+
+**Random-crop augmentation.** The PAD agent renders 100×100 observations and takes random 84×84 crops for source training and for the test-time inverse-dynamics loss. Acting uses the center crop.
+
+![Random 84x84 crops of a 100x100 walker_walk observation](reports/media/walker_random_crop.gif)
+
+The clips show the agent's own low-resolution input, enlarged for display. Regenerate them with:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 env/bin/python -m reports.make_readme_gifs
+```
+
 ## Repository contents
 
 | Path | Purpose |
@@ -49,7 +67,7 @@ The project also evaluates Batch Normalization statistics adaptation, Test-time 
 | `tests/` | Component tests for replay, PAD, observation memory, and distributional critic updates |
 | `reports/REPORT.md` | Project report draft |
 | `reports/figures/` | Publication-ready result figures and neural-network overview |
-| `reports/media/` | Actual trained `walker_walk` policy rollout videos under source and shifted observations |
+| `reports/media/` | README demo GIFs from trained `walker_walk` policies (`reports/make_readme_gifs.py`) |
 | `runs/walker_walk/*/summary.csv` | Final, compact result tables used in the report |
 | `stochastic_restore/` | Stochastic Restore PAD: modified adapter (`adapt.py`), evaluation scripts, CPU unit test, results, and analysis |
 

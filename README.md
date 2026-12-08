@@ -67,7 +67,6 @@ CUDA_VISIBLE_DEVICES=0 env/bin/python -m reports.make_readme_gifs
 | `configs/` | source 학습 설정 파일 |
 | `scripts_*.sh` | PAD, gated PAD, sequential shift, TEMPO 학습·평가 명령 |
 | `tests/` | replay, PAD, observation memory, distributional critic 업데이트 테스트 |
-| `reports/REPORT.md` | 보고서 초안 |
 | `reports/figures/` | 결과 그림과 신경망 구조 그림 |
 | `reports/media/` | 학습된 `walker_walk` policy로 만든 README demo GIF (`reports/make_readme_gifs.py`) |
 | `runs/walker_walk/*/summary.csv` | 보고서에 쓴 최종 결과 표 |

@@ -1,0 +1,43 @@
+# Faithful PAD reproduction: original replay capacity is 500k agent transitions.
+# This is separate from walker_walk_pad.yaml (125k) to preserve earlier runs.
+arch: pad
+task: walker_walk
+seed: 0
+frames: 2000000
+action_repeat: 4
+frame_stack: 3
+image_size: 100
+image_pad: 0
+
+replay_capacity: 500000  # 500k agent transitions; 15 GB for one 100x100 RGB-frame buffer
+replay_device: cuda
+init_steps: 1000
+batch_size: 128
+
+lr: 0.001
+critic_beta: 0.9
+actor_beta: 0.9
+alpha_lr: 0.0001
+alpha_beta: 0.5
+init_temperature: 0.1
+discount: 0.99
+critic_tau: 0.01
+encoder_tau: 0.05
+actor_update_freq: 2
+target_update_freq: 2
+idm_update_freq: 2
+idm_lr: 0.001
+
+num_layers: 11
+num_shared_layers: 8
+num_filters: 32
+feature_dim: 100
+hidden_dim: 1024
+norm: none
+conv_init: delta_orthogonal
+obs_offset: 0.0
+
+eval_every_frames: 50000
+eval_episodes: 10
+ckpt_every_frames: 100000
+log_every_episodes: 1

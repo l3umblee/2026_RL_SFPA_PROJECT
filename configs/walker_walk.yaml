@@ -1,0 +1,34 @@
+# Source training config. Sources for each value: docs/DESIGN.md#hyperparameters
+task: walker_walk
+seed: 0
+frames: 500000            # env frames = agent steps * action_repeat (DMC-GB / PAD protocol)
+action_repeat: 4          # DMC-GB default for walker (DrQ uses 2; 4 halves wall time)
+frame_stack: 3
+image_size: 84
+image_pad: 4              # DrQ random shift +-4 px
+
+replay_capacity: 100000   # agent steps (= 400k frames); DrQ uses 100k
+replay_device: cuda       # frames stored on GPU: 2.1 GB VRAM instead of host RAM
+init_steps: 1000          # uniform random actions before learning (DrQ/DMC-GB)
+batch_size: 128           # DMC-GB/PAD (DrQ: 512)
+
+lr: 0.001                 # actor/critic/encoder (DrQ, DMC-GB)
+alpha_lr: 0.0001          # DMC-GB
+alpha_beta: 0.5           # DMC-GB
+init_temperature: 0.1     # DrQ, DMC-GB
+discount: 0.99
+critic_tau: 0.01          # DrQ, DMC-GB
+encoder_tau: 0.05         # DrQ, DMC-GB
+actor_update_freq: 2      # DrQ, DMC-GB
+target_update_freq: 2     # DrQ, DMC-GB
+idm_update_freq: 2        # PAD aux update freq
+idm_lr: 0.001             # PAD aux lr
+
+feature_dim: 50           # DrQ
+hidden_dim: 1024          # DrQ, DMC-GB
+norm: bn                  # bn | gn | none   (encoder conv norm; see DESIGN.md)
+
+eval_every_frames: 10000
+eval_episodes: 10
+ckpt_every_frames: 100000
+log_every_episodes: 1

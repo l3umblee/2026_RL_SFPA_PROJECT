@@ -1,0 +1,37 @@
+# Source training for full TEMPO (distributional critic) evaluation.
+task: walker_walk
+seed: 0
+arch: tempo
+frames: 2000000
+action_repeat: 4
+frame_stack: 3
+image_size: 84
+image_pad: 4
+replay_capacity: 100000
+replay_device: cuda
+init_steps: 1000
+batch_size: 128
+lr: 0.001
+alpha_lr: 0.0001
+alpha_beta: 0.5
+init_temperature: 0.1
+discount: 0.99
+critic_tau: 0.01
+encoder_tau: 0.05
+actor_update_freq: 2
+target_update_freq: 2
+idm_update_freq: 2
+idm_lr: 0.001
+feature_dim: 50
+hidden_dim: 1024
+norm: bn
+
+# Categorical critic Z used by full TEMPO at deployment.
+num_atoms: 101
+vmin: 0.0
+vmax: 1000.0
+
+eval_every_frames: 10000
+eval_episodes: 10
+ckpt_every_frames: 100000
+log_every_episodes: 1

@@ -1,0 +1,15 @@
+# python 3.11 (conda env at ./env). Install torch first:
+#   pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0
+torchvision==0.26.0
+mujoco==4.0.1
+dm_control==1.0.52
+numpy==2.4.6
+opencv-python-headless==5.1.0.95
+imageio==2.38.2
+pyyaml
+tensorboard==2.21.0
+pandas
+matplotlib
+pytest
+psutil

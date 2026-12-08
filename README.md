@@ -15,6 +15,28 @@ The faithful PAD track uses the original-style 11-convolution architecture, 2 mi
 
 The proposed **inverse-dynamics-loss-gated PAD** rejects a PAD update when the current inverse-dynamics error exceeds 1.5 times an exponential moving average of accepted errors. It does not add a neural network or use rewards. Its direct difference from PAD is not statistically significant: −7.6 [−23.6, +8.6] on `color_hard` and +4.6 [−7.5, +16.3] on `video_easy`.
 
+The second proposed method, **Stochastic Restore PAD**, keeps the PAD update unchanged and, after every inverse-dynamics update, resets each adapted weight to its source value with probability p: θ ← M ⊙ θ₀ + (1 − M) ⊙ θ′, M ~ Bernoulli(p). This is the stochastic restoration of CoTTA applied to PAD; the optimizer state is left unchanged. It reuses the same trained PAD checkpoints without retraining and stores only a copy of the source weights, so no rewards, labels, source images, or replay transitions are used. With p = 0 it is identical to PAD. It was evaluated under the same per-episode reset protocol (three source seeds × ten evaluation seeds), and no adaptation and PAD were re-run in the same session for a paired comparison.
+
+| Visual shift | Metric | No adaptation | PAD | Stochastic Restore PAD (p = 0.005) | Restore − PAD, paired 95% CI |
+|---|---|---:|---:|---:|---:|
+| `color_hard` | target return | 409.4 | 470.6 | 466.9 | −3.7 [−22.1, +14.2] |
+| `color_hard` | source return after adaptation | 906.7 | 803.7 | **871.3** | +67.6 [+21.9, +128.3] |
+| `video_easy` | target return | 681.1 | 700.0 | 701.4 | +1.4 [−10.6, +13.6] |
+| `video_easy` | source return after adaptation | 906.7 | 818.5 | **858.5** | +40.1 [+12.0, +71.2] |
+
+Target return is not significantly different from PAD, while the source return after adaptation, a forgetting measure, is significantly higher on both shifts. Parameter drift ‖θ − θ₀‖ / ‖θ₀‖ at the end of the last episode falls from 0.0190 (PAD) to 0.0144 at p = 0.005; p = 0.0005 and p = 0.001 give smaller effects. The PAD values differ slightly from the table above because GPU adaptation is not bit-for-bit deterministic, which is why PAD was re-run for this comparison.
+
+Stochastic Restore PAD was also evaluated under a continual visual shift without any reset: `color_hard` → `video_easy` → `color_hard`, five episodes per segment, three source seeds × five evaluation seeds. This setting extends the per-episode reset protocol used above.
+
+| Segment | No adaptation | PAD | Stochastic Restore PAD (p = 0.005) | Restore − PAD, paired 95% CI |
+|---|---:|---:|---:|---:|
+| 1st `color_hard` | 403.0 | 388.5 | **491.7** | +103.1 [+56.8, +158.3] |
+| `video_easy` | 668.4 | 491.8 | **696.9** | +205.1 [+115.9, +316.3] |
+| 2nd `color_hard` | 444.3 | 384.0 | **508.0** | +124.0 [+41.6, +209.0] |
+| source return after the sequence | 907.7 | 496.8 | **835.1** | +338.3 [+156.0, +528.4] |
+
+Without a reset, PAD's accumulated updates fall below no adaptation from the `video_easy` segment onward, and its source return collapses to 496.8. Stochastic Restore PAD is significantly higher than PAD in all three target segments and in source return, and the cumulative parameter drift after 15 episodes falls from 0.077 (PAD) to 0.018. With n = 15 the intervals are wide.
+
 The project also evaluates Batch Normalization statistics adaptation, Test-time Entropy Minimization (TENT), QMax, and full TEMPO. TEMPO's full distributional-critic version did not show a statistically reliable improvement under pixel visual shifts; see the result tables below.
 
 ## Repository contents
@@ -29,6 +51,7 @@ The project also evaluates Batch Normalization statistics adaptation, Test-time 
 | `reports/figures/` | Publication-ready result figures and neural-network overview |
 | `reports/media/` | Actual trained `walker_walk` policy rollout videos under source and shifted observations |
 | `runs/walker_walk/*/summary.csv` | Final, compact result tables used in the report |
+| `stochastic_restore/` | Stochastic Restore PAD: modified adapter (`adapt.py`), evaluation scripts, CPU unit test, results, and analysis |
 
 ## Environment setup
 
@@ -72,6 +95,25 @@ CUDA_VISIBLE_DEVICES=0 bash scripts_gated_pad_eval.sh 0
 env/bin/python reports/analyze_gated_pad.py
 ```
 
+Evaluate the proposed Stochastic Restore PAD from the same faithful PAD checkpoints, placed at `runs/walker_walk/pad_replay500k/s{0,1,2}/final.pt` (no retraining). The modified adapter is `stochastic_restore/adapt.py`; `sfpa/adapt.py` is unchanged. Run each command for source seeds 0, 1, and 2, then analyze.
+
+```bash
+CUDA_VISIBLE_DEVICES= env/bin/python -m stochastic_restore.tests.test_restore_cpu
+CUDA_VISIBLE_DEVICES=0 bash stochastic_restore/scripts/e1_job.sh 0 none     # no adaptation
+CUDA_VISIBLE_DEVICES=0 bash stochastic_restore/scripts/e1_job.sh 0 0        # PAD (p = 0)
+CUDA_VISIBLE_DEVICES=0 bash stochastic_restore/scripts/e1n_job.sh 0 0.005   # Stochastic Restore PAD
+env/bin/python stochastic_restore/reports/analyze_restore_pad.py
+```
+
+Run the continual-shift evaluation the same way, for source seeds 0, 1, and 2.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 bash stochastic_restore/scripts/e2_job.sh 0 none     # no adaptation
+CUDA_VISIBLE_DEVICES=0 bash stochastic_restore/scripts/e2_job.sh 0 pad      # PAD
+CUDA_VISIBLE_DEVICES=0 bash stochastic_restore/scripts/e2n_job.sh 0 0.005   # Stochastic Restore PAD
+env/bin/python stochastic_restore/reports/analyze_restore_pad.py
+```
+
 Evaluate a TEMPO source checkpoint. Full TEMPO requires the distributional source configuration.
 
 ```bash
@@ -86,6 +128,8 @@ env/bin/python reports/analyze_tempo.py
 | Experiment | Result file |
 |---|---|
 | PAD / proposed gated PAD | `runs/walker_walk/gated_pad_500k/summary.csv` |
+| No adaptation / PAD / proposed Stochastic Restore PAD | `stochastic_restore/reports/e1_summary.csv` |
+| Continual shift: no adaptation / PAD / proposed Stochastic Restore PAD | `stochastic_restore/reports/e2_summary.csv` |
 | Full TEMPO component comparison | `runs/walker_walk/tempo_full/summary.csv` |
 | Earlier PAD summary | `runs/walker_walk/adapt_padarch2m_summary.csv` |
 
@@ -97,6 +141,7 @@ Large training checkpoints, replay buffers, TensorBoard logs, and DMC-GB video d
 - Haarnoja et al., Soft Actor-Critic, ICML 2018.
 - Kostrikov et al., Image Augmentation Is All You Need: Regularizing Deep Reinforcement Learning from Pixels, ICLR 2021.
 - Wang et al., Tent: Fully Test-Time Adaptation by Entropy Minimization, ICLR 2021.
+- Wang et al., Continual Test-Time Domain Adaptation (CoTTA), CVPR 2022.
 - Alfarra et al., [Efficient Test-Time Adaptation for Robot Policies](https://arxiv.org/abs/2610.20318), 2026.
 
 ## Third-party material
